@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" role="img" aria-label="Baidu Git Sync 界面示意"><style>text{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}.m{font-family:Consolas,Menlo,"Microsoft YaHei",monospace}</style><defs><pattern id="h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#d7e6fb"/><rect width="3" height="6" fill="#8fb8f0"/></pattern></defs>
+<rect x="0.5" y="0.5" width="1199" height="699" rx="10" fill="#fff" stroke="#d5dde7"/>
+<path d="M300 1H10.5A10 10 0 0 0 1 10.5v679a10 10 0 0 0 9.5 9.5H300z" fill="#eef2f6"/><path d="M300.5 1v698" stroke="#d5dde7"/>
+<g transform="translate(22 22) scale(.47)"><path fill="#1668dc" d="M17 52a14 14 0 0 1-2.6-27.8A19 19 0 0 1 50.6 24 14.2 14.2 0 0 1 48 52z"/><path fill="none" stroke="#eef2f6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M32 45V26m-7 7 7-7 7 7"/></g>
+<text x="62" y="46" font-size="16" fill="#17212e" font-weight="650" text-anchor="start">Baidu Git Sync</text>
+<text x="22" y="98" font-size="14" fill="#17212e" font-weight="600" text-anchor="start">本地仓库</text>
+<rect x="22.5" y="110.5" width="255" height="46" rx="6" fill="#fff" stroke="#d5dde7"/>
+<text x="34" y="130" font-size="14" fill="#17212e" font-weight="600" text-anchor="start">notes</text>
+<text x="34" y="147" font-size="11.5" fill="#55637a" font-weight="400" text-anchor="start" class="m">E:\work\notes</text>
+<text x="258" y="139" font-size="17" fill="#55637a" font-weight="400" text-anchor="start">×</text>
+<rect x="22.5" y="162.5" width="255" height="46" rx="6" fill="#fff" stroke="#d5dde7"/>
+<text x="34" y="182" font-size="14" fill="#17212e" font-weight="600" text-anchor="start">field-recorder</text>
+<text x="34" y="199" font-size="11.5" fill="#55637a" font-weight="400" text-anchor="start" class="m">E:\work\field-recorder</text>
+<text x="258" y="191" font-size="17" fill="#55637a" font-weight="400" text-anchor="start">×</text>
+<rect x="22.5" y="216.5" width="183" height="34" rx="6" fill="#fff" stroke="#d5dde7"/>
+<text x="33" y="238" font-size="12.5" fill="#55637a" font-weight="400" text-anchor="start" class="m">粘贴路径后回车</text>
+<rect x="212.5" y="216.5" width="65" height="34" rx="6" fill="#fff" stroke="#d5dde7"/>
+<text x="245" y="238" font-size="14" fill="#17212e" font-weight="400" text-anchor="middle">选择…</text>
+<text x="22" y="288" font-size="14" fill="#17212e" font-weight="600" text-anchor="start">网盘目录</text>
+<rect x="22.5" y="298.5" width="255" height="34" rx="6" fill="#fff" stroke="#d5dde7"/>
+<text x="33" y="320" font-size="12.5" fill="#17212e" font-weight="400" text-anchor="start" class="m">/backup</text>
+<text x="22" y="352" font-size="12.5" fill="#55637a" font-weight="400" text-anchor="start">会存到 /backup/notes/</text>
+<text x="22" y="392" font-size="14" fill="#17212e" font-weight="600" text-anchor="start">网盘授权</text>
+<rect x="22.5" y="402.5" width="183" height="34" rx="6" fill="#fff" stroke="#d5dde7"/>
+<text x="33" y="424" font-size="12.5" fill="#55637a" font-weight="400" text-anchor="start" class="m">粘贴 access token</text>
+<rect x="212.5" y="402.5" width="65" height="34" rx="6" fill="#fff" stroke="#d5dde7"/>
+<text x="245" y="424" font-size="14" fill="#17212e" font-weight="400" text-anchor="middle">使用</text>
+<text x="22" y="456" font-size="12.5" fill="#55637a" font-weight="400" text-anchor="start">已设置，只留在内存里</text>
+<text x="22" y="496" font-size="14" fill="#17212e" font-weight="600" text-anchor="start">上传器</text>
+<rect x="22.5" y="506.5" width="183" height="34" rx="6" fill="#fff" stroke="#d5dde7"/>
+<text x="33" y="528" font-size="12.5" fill="#17212e" font-weight="400" text-anchor="start" class="m">fileupload_tool.py</text>
+<rect x="212.5" y="506.5" width="65" height="34" rx="6" fill="#fff" stroke="#d5dde7"/>
+<text x="245" y="528" font-size="14" fill="#17212e" font-weight="400" text-anchor="middle">选择…</text>
+<text x="22" y="560" font-size="12.5" fill="#55637a" font-weight="400" text-anchor="start">上传 4 MB 以内的文件时使用</text>
+<text x="22" y="598" font-size="14" fill="#55637a" font-weight="400" text-anchor="start">同时上传</text>
+<rect x="213.5" y="576.5" width="64" height="34" rx="6" fill="#fff" stroke="#d5dde7"/>
+<text x="224" y="598" font-size="14" fill="#17212e" font-weight="400" text-anchor="start">4</text>
+<text x="340" y="44" font-size="14" fill="#17212e" font-weight="600" text-anchor="start">上传</text>
+<text x="394" y="44" font-size="14" fill="#55637a" font-weight="400" text-anchor="start">核对云端</text>
+<text x="476" y="44" font-size="14" fill="#55637a" font-weight="400" text-anchor="start">打包小文件</text>
+<rect x="340" y="62" width="820" height="1" rx="0" fill="#d5dde7"/>
+<rect x="340" y="61" width="28" height="2" rx="0" fill="#1668dc"/>
+<text x="340" y="118" font-size="30" fill="#17212e" font-weight="650" text-anchor="start">53 个文件待上传</text>
+<text x="340" y="146" font-size="14" fill="#55637a" font-weight="400" text-anchor="start">共 52.6 MB，来自 2 个仓库。最近一次备份在12月24日 14:20。</text>
+<rect x="340" y="170" width="370.8" height="14" rx="2" fill="#1668dc"/>
+<rect x="712.8" y="170" width="13.5" height="14" rx="2" fill="#d9820f"/>
+<rect x="728.3" y="170" width="431.7" height="14" rx="2" fill="url(#h)"/>
+<rect x="340" y="199" width="11" height="11" rx="2" fill="#1668dc"/>
+<text x="357" y="209" font-size="13" fill="#55637a" font-weight="400" text-anchor="start">已备份 94</text>
+<rect x="432" y="199" width="11" height="11" rx="2" fill="#d9820f"/>
+<text x="449" y="209" font-size="13" fill="#55637a" font-weight="400" text-anchor="start">有改动 6</text>
+<rect x="516" y="199" width="11" height="11" rx="2" fill="url(#h)"/>
+<text x="533" y="209" font-size="13" fill="#55637a" font-weight="400" text-anchor="start">新文件 47</text>
+<rect x="340" y="232" width="158" height="40" rx="6" fill="#1668dc"/>
+<text x="419" y="257" font-size="14" fill="#fff" font-weight="600" text-anchor="middle">上传 53 个文件</text>
+<rect x="508.5" y="232.5" width="90" height="39" rx="6" fill="#fff" stroke="#d5dde7"/>
+<text x="553.5" y="257" font-size="14" fill="#17212e" font-weight="400" text-anchor="middle">重新预览</text>
+<text x="340" y="326" font-size="15" fill="#17212e" font-weight="650" text-anchor="start">待上传的内容</text>
+<rect x="940.5" y="304.5" width="219" height="34" rx="6" fill="#fff" stroke="#d5dde7"/>
+<text x="951" y="326" font-size="14" fill="#55637a" font-weight="400" text-anchor="start">按文件名筛选</text>
+<rect x="340" y="350" width="820" height="1" rx="0" fill="#d5dde7"/>
+<text x="350" y="372" font-size="10" fill="#55637a" font-weight="400" text-anchor="middle">▼</text>
+<text x="362" y="373" font-size="14" fill="#17212e" font-weight="400" text-anchor="start">field-recorder</text>
+<rect x="820" y="364" width="58.0" height="8" rx="2" fill="#1668dc"/>
+<rect x="880.0" y="364" width="1.6" height="8" rx="2" fill="#d9820f"/>
+<rect x="883.6" y="364" width="68.4" height="8" rx="2" fill="url(#h)"/>
+<text x="1066" y="373" font-size="14" fill="#55637a" font-weight="400" text-anchor="end">4 个</text>
+<text x="1152" y="373" font-size="14" fill="#55637a" font-weight="400" text-anchor="end">42.6 MB</text>
+<rect x="340" y="386" width="820" height="1" rx="0" fill="#d5dde7"/>
+<text x="368" y="408" font-size="10" fill="#55637a" font-weight="400" text-anchor="middle">▼</text>
+<text x="380" y="409" font-size="14" fill="#17212e" font-weight="400" text-anchor="start">samples</text>
+<rect x="820" y="400" width="59.6" height="8" rx="2" fill="#1668dc"/>
+<rect x="881.6" y="400" width="70.4" height="8" rx="2" fill="url(#h)"/>
+<text x="1066" y="409" font-size="14" fill="#55637a" font-weight="400" text-anchor="end">2 个</text>
+<text x="1152" y="409" font-size="14" fill="#55637a" font-weight="400" text-anchor="end">42.5 MB</text>
+<rect x="340" y="422" width="820" height="1" rx="0" fill="#d5dde7"/>
+<rect x="380" y="435" width="11" height="11" rx="2" fill="url(#h)"/>
+<text x="398" y="445" font-size="12.5" fill="#17212e" font-weight="400" text-anchor="start" class="m">river-04.wav</text>
+<text x="1066" y="445" font-size="14" fill="#55637a" font-weight="400" text-anchor="end">新文件</text>
+<text x="1152" y="445" font-size="14" fill="#55637a" font-weight="400" text-anchor="end">20.5 MB</text>
+<rect x="340" y="458" width="820" height="1" rx="0" fill="#d5dde7"/>
+<rect x="380" y="471" width="11" height="11" rx="2" fill="url(#h)"/>
+<text x="398" y="481" font-size="12.5" fill="#17212e" font-weight="400" text-anchor="start" class="m">river-05.wav</text>
+<text x="1066" y="481" font-size="14" fill="#55637a" font-weight="400" text-anchor="end">新文件</text>
+<text x="1152" y="481" font-size="14" fill="#55637a" font-weight="400" text-anchor="end">22.0 MB</text>
+<rect x="340" y="494" width="820" height="1" rx="0" fill="#d5dde7"/>
+<text x="368" y="516" font-size="10" fill="#55637a" font-weight="400" text-anchor="middle">▶</text>
+<text x="380" y="517" font-size="14" fill="#17212e" font-weight="400" text-anchor="start">src/recorder</text>
+<rect x="820" y="508" width="48.8" height="8" rx="2" fill="#1668dc"/>
+<rect x="870.8" y="508" width="81.2" height="8" rx="2" fill="#d9820f"/>
+<text x="1066" y="517" font-size="14" fill="#55637a" font-weight="400" text-anchor="end">2 个</text>
+<text x="1152" y="517" font-size="14" fill="#55637a" font-weight="400" text-anchor="end">96.0 KB</text>
+<rect x="340" y="530" width="820" height="1" rx="0" fill="#d5dde7"/>
+<text x="350" y="552" font-size="10" fill="#55637a" font-weight="400" text-anchor="middle">▼</text>
+<text x="362" y="553" font-size="14" fill="#17212e" font-weight="400" text-anchor="start">notes</text>
+<rect x="820" y="544" width="54.4" height="8" rx="2" fill="#1668dc"/>
+<rect x="876.4" y="544" width="7.4" height="8" rx="2" fill="#d9820f"/>
+<rect x="885.8" y="544" width="66.2" height="8" rx="2" fill="url(#h)"/>
+<text x="1066" y="553" font-size="14" fill="#55637a" font-weight="400" text-anchor="end">49 个</text>
+<text x="1152" y="553" font-size="14" fill="#55637a" font-weight="400" text-anchor="end">10.0 MB</text>
+<rect x="340" y="566" width="820" height="1" rx="0" fill="#d5dde7"/>
+<text x="368" y="588" font-size="10" fill="#55637a" font-weight="400" text-anchor="middle">▶</text>
+<text x="380" y="589" font-size="14" fill="#17212e" font-weight="400" text-anchor="start">assets</text>
+<rect x="820" y="580" width="48.0" height="8" rx="2" fill="#1668dc"/>
+<rect x="870.0" y="580" width="8.0" height="8" rx="2" fill="#d9820f"/>
+<rect x="880.0" y="580" width="72.0" height="8" rx="2" fill="url(#h)"/>
+<text x="1066" y="589" font-size="14" fill="#55637a" font-weight="400" text-anchor="end">12 个</text>
+<text x="1152" y="589" font-size="14" fill="#55637a" font-weight="400" text-anchor="end">9.80 MB</text>
+<rect x="340" y="602" width="820" height="1" rx="0" fill="#d5dde7"/>
+<text x="368" y="624" font-size="10" fill="#55637a" font-weight="400" text-anchor="middle">▶</text>
+<text x="380" y="625" font-size="14" fill="#17212e" font-weight="400" text-anchor="start">journal/2026</text>
+<rect x="820" y="616" width="69.8" height="8" rx="2" fill="#1668dc"/>
+<rect x="891.8" y="616" width="11.6" height="8" rx="2" fill="#d9820f"/>
+<rect x="905.5" y="616" width="46.5" height="8" rx="2" fill="url(#h)"/>
+<text x="1066" y="625" font-size="14" fill="#55637a" font-weight="400" text-anchor="end">36 个</text>
+<text x="1152" y="625" font-size="14" fill="#55637a" font-weight="400" text-anchor="end">186 KB</text>
+<rect x="340" y="638" width="820" height="1" rx="0" fill="#d5dde7"/>
+<rect x="362" y="651" width="11" height="11" rx="2" fill="#d9820f"/>
+<text x="380" y="661" font-size="12.5" fill="#17212e" font-weight="400" text-anchor="start" class="m">README.md</text>
+<text x="1066" y="661" font-size="14" fill="#55637a" font-weight="400" text-anchor="end">有改动</text>
+<text x="1152" y="661" font-size="14" fill="#55637a" font-weight="400" text-anchor="end">12.0 KB</text>
+</svg>
