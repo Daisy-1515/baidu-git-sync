@@ -1,3 +1,11 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = [
+#     "requests>=2.31,<3",
+#     "python-dateutil>=2.9,<3",
+#     "mcp>=1.27.1,<2",
+# ]
+# ///
 """One-way Git-selected file sync to a regular Baidu Netdisk folder."""
 
 import argparse
@@ -12,6 +20,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import signal
 import sqlite3
 import stat
 import subprocess
@@ -24,6 +33,7 @@ import requests
 import transfers
 from sync_profile import ROOTS, CLOUD, STATE, SUMMARY, TRUSTED_WORKTREE, INCLUDE_METADATA, baidu
 
+EVENTS = False  # --events: mirror progress to stdout for a front end
 SCAN_SKIP = {".venv", "node_modules", ".lake", ".uv-cache", "__pycache__", ".pytest_cache"}
 REPARSE = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 1024)
 
@@ -357,7 +367,31 @@ def pending_state(candidates):
     return receipts, pending, stale
 
 
+def emit(event, **values):
+    # A front end must not open the summary or part journals while they are being
+    # replaced: on Windows an open reader makes os.replace fail mid-upload.
+    if EVENTS:
+        print(json.dumps({"event": event, **values}, ensure_ascii=False), flush=True)
+
+
+def describe(candidates, previous):
+    """Per-folder receipt totals and each pending file, relative to the remote folder."""
+    folders, files = defaultdict(lambda: [0, 0]), []
+    for path, (_, size, mtime) in candidates.items():
+        name = path[len(CLOUD) + 1:]
+        receipt = previous.get(path)
+        if receipt and receipt[:2] == (size, mtime):
+            totals = folders[str(PurePosixPath(name).parent)]
+            totals[0] += 1
+            totals[1] += size
+        else:
+            files.append([name, size, "changed" if receipt else "new"])
+    return {"folders": folders, "files": sorted(files),
+            "last_receipt": STATE.stat().st_mtime if STATE.exists() else None}
+
+
 def write_summary(summary, destination=SUMMARY):
+    emit("summary", summary=summary)
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_suffix(destination.suffix + ".tmp")
     temporary.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n",
@@ -477,7 +511,7 @@ def verify_receipts(token, receipts, *, sources=None, progress=None, repair_ids=
 
 
 async def sync(roots, mcp_root, *, check, limit, worker_count, retry_paths=None,
-               managed_round=None, progress=None):
+               managed_round=None, progress=None, details=False):
     candidates, repo_count = collect(roots)
     if check:
         previous = load_receipts()
@@ -487,7 +521,8 @@ async def sync(roots, mcp_root, *, check, limit, worker_count, retry_paths=None,
                    and (retry_paths is None or path in retry_paths)}
         return {"scanned": len(candidates), "repositories": repo_count,
                 "changes": len(changes), "bytes": sum(entry[1] for entry in changes.values()),
-                "stale": len(previous.keys() - candidates.keys()) if retry_paths is None else 0}
+                "stale": len(previous.keys() - candidates.keys()) if retry_paths is None else 0,
+                **(describe(candidates, previous) if details else {})}
     with closing(sqlite3.connect(STATE)) as db:
         db.execute("CREATE TABLE IF NOT EXISTS synced "
                    "(path TEXT PRIMARY KEY, size INTEGER, mtime INTEGER, file_id TEXT)")
@@ -507,6 +542,7 @@ async def sync(roots, mcp_root, *, check, limit, worker_count, retry_paths=None,
             "bytes": byte_count,
             "stale": len(stale),
             "uploaded": 0,
+            "uploaded_bytes": 0,
             "unstable": 0,
             "failed": 0,
             "deleted": 0,
@@ -530,6 +566,7 @@ async def sync(roots, mcp_root, *, check, limit, worker_count, retry_paths=None,
             prepared_folders = {}
             folder_requests = local()
             consecutive_errors = 0
+            last_progress = time.monotonic()
 
             def prepare_folder(folder):
                 if not hasattr(folder_requests, "cloud"):
@@ -550,7 +587,7 @@ async def sync(roots, mcp_root, *, check, limit, worker_count, retry_paths=None,
                 return await prepared_folders[folder]
 
             async def worker(uploader):
-                nonlocal consecutive_errors
+                nonlocal consecutive_errors, last_progress
                 while consecutive_errors < 20:
                     relative = next(tasks, None)
                     if relative is None:
@@ -603,11 +640,15 @@ async def sync(roots, mcp_root, *, check, limit, worker_count, retry_paths=None,
                             print(f"File {relative} changed during upload", flush=True)
                         consecutive_errors = 0
                         result_summary["uploaded"] += 1
+                        result_summary["uploaded_bytes"] += size
                         total_done = result_summary["uploaded"]
                         if total_done <= 2 or total_done % 100 == 0:
                             print(f"Uploaded or reconciled: {total_done:,}", flush=True)
                             if progress:
                                 progress("upload")
+                        elif progress and EVENTS and time.monotonic() - last_progress >= 1:
+                            last_progress = time.monotonic()
+                            progress("upload")
                     except (OSError, RuntimeError, TimeoutError) as exc:
                         result_summary["failed"] += 1
                         consecutive_errors += 1
@@ -763,7 +804,7 @@ def canonical_root(path):
 
 
 def main():
-    global ROOTS, CLOUD, STATE, SUMMARY
+    global ROOTS, CLOUD, STATE, SUMMARY, EVENTS
     parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("mcp_root", type=Path, nargs="?", default=None,
                         help="Path to the external Baidu uploader (needed for small loose files)")
@@ -772,6 +813,10 @@ def main():
     parser.add_argument("--pack-small", action="store_true",
                         help="Separate incremental ZIP archive of pending small working files")
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--details", action="store_true",
+                        help="With --check, also list folders and pending files in the JSON output")
+    parser.add_argument("--events", action="store_true",
+                        help="Print progress as JSON lines (used by webui.py)")
     parser.add_argument("--upload-only", action="store_true",
                         help="Upload and verify current files without deleting old cloud copies")
     parser.add_argument("--verify", action="store_true")
@@ -784,6 +829,12 @@ def main():
     parser.add_argument("--settle-seconds", type=int, default=30)
     parser.add_argument("--summary-path", type=Path)
     args = parser.parse_args()
+    if args.events:
+        EVENTS = True
+        transfers.notify = lambda path, sent, size: emit("part", path=path, sent=sent, size=size)
+        if hasattr(signal, "SIGBREAK"):
+            # A Windows child in its own group can only be interrupted by Ctrl+Break.
+            signal.signal(signal.SIGBREAK, signal.default_int_handler)
     if args.root:
         try:
             ROOTS = tuple(canonical_root(p) for p in args.root)
@@ -851,7 +902,8 @@ def main():
                                          args.retry_log.read_text(encoding="utf-8"), re.M))
         if args.check:
             result = asyncio.run(sync(ROOTS, args.mcp_root, check=True, limit=args.limit,
-                                      worker_count=args.workers, retry_paths=retry_paths))
+                                      worker_count=args.workers, retry_paths=retry_paths,
+                                      details=args.details))
             print(json.dumps(result, ensure_ascii=False), flush=True)
             return
         with writer_lock() as acquired:

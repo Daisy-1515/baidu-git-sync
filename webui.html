@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baidu Git Sync</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%231668dc' d='M17 52a14 14 0 0 1-2.6-27.8A19 19 0 0 1 50.6 24 14.2 14.2 0 0 1 48 52z'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round' d='M32 45V26m-7 7 7-7 7 7'/%3E%3C/svg%3E">
+<style nonce="__NONCE__">
+:root {
+  color-scheme: light dark;
+  --ground: #eef2f6; --panel: #fff; --field: #fff; --ink: #17212e; --soft: #55637a; --line: #d5dde7;
+  --blue: #1668dc; --blue-ink: #fff; --blue-pale: #d7e6fb; --hatch: #8fb8f0; --amber: #d9820f;
+  --red: #b3261e; --red-pale: #fcebe9; --green: #17794b; --green-pale: #e4f4ec; --hover: #f3f6fa;
+  --mono: "Cascadia Code", "SF Mono", Consolas, "Microsoft YaHei UI", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #10161e; --panel: #171f2a; --field: #10161e; --ink: #e4eaf2; --soft: #98a6ba; --line: #2b3646;
+    --blue: #5b9ff5; --blue-ink: #08182c; --blue-pale: #1d3353; --hatch: #41699e; --amber: #eba33c;
+    --red: #ff9d94; --red-pale: #3a1f1e; --green: #76d3a3; --green-pale: #16322a; --hover: #1d2734;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; min-height: 100vh; display: grid; grid-template-columns: 324px minmax(0, 1fr);
+  background: var(--panel); color: var(--ink);
+  font: 14px/1.6 "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+}
+h1, h2, p, ul, fieldset { margin: 0; padding: 0; }
+button, input { font: inherit; color: inherit; }
+a { color: var(--blue); }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* Settings rail */
+aside { background: var(--ground); border-right: 1px solid var(--line); padding: 22px 20px 28px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 650; margin-bottom: 26px; }
+.brand svg { width: 30px; height: 30px; fill: var(--blue); }
+.brand svg path + path { fill: none; stroke: var(--ground); }
+fieldset { border: 0; min-width: 0; display: grid; gap: 24px; }
+fieldset:disabled { opacity: .55; }
+.group > label, .group > .label { display: block; font-weight: 600; margin-bottom: 6px; }
+.hint { color: var(--soft); font-size: 12.5px; line-height: 1.55; margin-top: 6px; }
+input[type=text], input[type=password], input[type=number], input[type=search] {
+  width: 100%; height: 34px; padding: 0 10px; background: var(--field); border: 1px solid var(--line); border-radius: 6px;
+}
+input[type=text], input[type=password] { font-family: var(--mono); font-size: 12.5px; }
+input::placeholder { color: var(--soft); opacity: .8; }
+.pair { display: flex; gap: 6px; }
+.pair input { flex: 1; min-width: 0; }
+#roots { list-style: none; display: grid; gap: 6px; margin-bottom: 6px; }
+#roots li { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 4px 6px 10px; }
+#roots div { flex: 1; min-width: 0; line-height: 1.35; }
+#roots b { display: block; font-weight: 600; }
+#roots small { display: block; color: var(--soft); font: 11.5px/1.4 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
+.workers { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; color: var(--soft); }
+.workers input { width: 64px; }
+
+.btn { height: 34px; padding: 0 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); cursor: pointer; white-space: nowrap; }
+.btn:hover:not(:disabled) { border-color: var(--soft); }
+.btn.main { height: 40px; padding: 0 20px; background: var(--blue); border-color: var(--blue); color: var(--blue-ink); font-weight: 600; }
+.btn.main:hover:not(:disabled) { filter: brightness(1.07); }
+.btn.large { height: 40px; }
+.btn:disabled { opacity: .5; cursor: default; }
+.quiet { border: 0; background: none; cursor: pointer; width: 28px; height: 28px; border-radius: 5px; color: var(--soft); font-size: 17px; line-height: 1; }
+.quiet:hover { background: var(--hover); color: var(--ink); }
+
+/* Work area */
+main { padding: 0 40px 48px; max-width: 1080px; width: 100%; }
+nav { display: flex; gap: 26px; border-bottom: 1px solid var(--line); margin-bottom: 30px; }
+nav button { border: 0; background: none; cursor: pointer; padding: 22px 0 12px; color: var(--soft); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+nav button:hover { color: var(--ink); }
+nav button[aria-selected=true] { color: var(--ink); font-weight: 600; border-color: var(--blue); }
+h1 { font-size: 30px; line-height: 1.25; font-weight: 650; letter-spacing: -.01em; font-variant-numeric: tabular-nums; text-wrap: balance; }
+.sub { color: var(--soft); margin-top: 6px; max-width: 64ch; font-variant-numeric: tabular-nums; }
+
+.strip { display: flex; gap: 2px; height: 14px; margin: 22px 0 10px; border-radius: 4px; overflow: hidden; background: var(--ground); }
+.strip i { display: block; min-width: 3px; transition: flex-grow .5s; }
+.kept { background: var(--blue); }
+.changed { background: var(--amber); }
+.new { background: repeating-linear-gradient(135deg, var(--hatch) 0 3px, var(--blue-pale) 3px 6px); }
+.busy > .strip { height: 22px; border-radius: 6px; }
+.busy h1 { font-size: 36px; }
+.strip.wait { background: linear-gradient(90deg, var(--ground) 0 30%, var(--hatch) 50%, var(--ground) 70% 100%) 0 0 / 200% 100%; animation: wait 1.6s linear infinite; }
+@keyframes wait { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .strip.wait { animation: none; } .strip i { transition: none; } }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 20px; color: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; }
+.legend i, .mark { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 22px; }
+.needs { color: var(--soft); }
+.needs button { border: 0; background: none; padding: 0; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.check { display: flex; align-items: flex-start; gap: 8px; margin-top: 18px; max-width: 64ch; }
+.check input { margin: 5px 0 0; accent-color: var(--blue); }
+
+.note { border-radius: 8px; padding: 13px 16px; margin-bottom: 26px; background: var(--ground); overflow-wrap: anywhere; }
+.note b { display: block; }
+.note.good { background: var(--green-pale); } .note.good b { color: var(--green); }
+.note.bad { background: var(--red-pale); } .note.bad b { color: var(--red); }
+.note code { font: 12.5px var(--mono); }
+.note ul { margin: 6px 0 0 18px; font: 12.5px/1.6 var(--mono); }
+
+#parts { list-style: none; margin-top: 16px; display: grid; gap: 4px; color: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; }
+#parts li { display: flex; gap: 12px; }
+#parts span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#parts span + span { flex: none; margin-left: auto; }
+
+/* Folder tree */
+#files { margin-top: 38px; }
+.bar { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+.bar h2 { font-size: 15px; font-weight: 650; margin-right: auto; }
+.bar input { width: 220px; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 132px 104px 84px; align-items: center; gap: 14px; width: 100%; min-height: 32px; padding: 3px 8px 3px 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; font-variant-numeric: tabular-nums; }
+button.row { cursor: pointer; }
+button.row:hover { background: var(--hover); }
+.row .name { display: flex; align-items: center; min-width: 0; }
+.row .name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .strip { margin: 0; height: 8px; border-radius: 3px; }
+.row .num { text-align: right; color: var(--soft); white-space: nowrap; }
+.caret { flex: none; width: 20px; color: var(--soft); transition: transform .12s; text-align: center; font-size: 11px; }
+[aria-expanded=true] > .name > .caret { transform: rotate(90deg); }
+.row.file .name { font-family: var(--mono); font-size: 12.5px; }
+.row.rest { color: var(--soft); }
+
+details { margin-top: 34px; color: var(--soft); }
+summary { cursor: pointer; width: max-content; }
+pre { margin: 10px 0 0; padding: 12px 14px; background: var(--ground); border-radius: 6px; max-height: 260px; overflow: auto; font: 12px/1.65 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 860px) {
+  body { grid-template-columns: minmax(0, 1fr); }
+  aside { border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 0 20px 40px; }
+  .row { grid-template-columns: minmax(0, 1fr) 60px 76px; gap: 10px; }
+  .row > :nth-child(3) { display: none; }
+  .bar { flex-wrap: wrap; } .bar input { width: 100%; }
+  h1 { font-size: 25px; }
+}
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M17 52a14 14 0 0 1-2.6-27.8A19 19 0 0 1 50.6 24 14.2 14.2 0 0 1 48 52z"/><path stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M32 45V26m-7 7 7-7 7 7"/></svg>
+    Baidu Git Sync
+  </div>
+  <fieldset id="settings">
+    <div class="group">
+      <span class="label">本地仓库</span>
+      <ul id="roots"></ul>
+      <div class="pair">
+        <input type="text" id="root" aria-label="仓库路径" placeholder="粘贴路径后回车" spellcheck="false">
+        <button class="btn" id="pick-root" type="button">选择…</button>
+      </div>
+    </div>
+    <div class="group">
+      <label for="remote">网盘目录</label>
+      <input type="text" id="remote" placeholder="/backup" spellcheck="false">
+      <p class="hint" id="remote-hint"></p>
+    </div>
+    <div class="group">
+      <label for="token">网盘授权</label>
+      <div class="pair">
+        <input type="password" id="token" autocomplete="off" placeholder="粘贴 access token">
+        <button class="btn" id="save-token" type="button">使用</button>
+      </div>
+      <p class="hint" id="token-hint"></p>
+    </div>
+    <div class="group">
+      <label for="uploader">上传器</label>
+      <div class="pair">
+        <input type="text" id="uploader" placeholder="fileupload_tool.py" spellcheck="false">
+        <button class="btn" id="pick-uploader" type="button">选择…</button>
+      </div>
+      <p class="hint">百度官方的 <code>fileupload_tool.py</code>，上传 4 MB 以内的文件时使用。<a href="https://github.com/Daisy-1515/baidu-git-sync#上传到网盘" target="_blank" rel="noreferrer">怎么获取</a></p>
+      <div class="workers"><label for="workers">同时上传</label><input type="number" id="workers" min="1" max="16"></div>
+    </div>
+  </fieldset>
+</aside>
+
+<main>
+  <nav role="tablist" aria-label="操作">
+    <button role="tab" data-tab="upload">上传</button>
+    <button role="tab" data-tab="verify">核对云端</button>
+    <button role="tab" data-tab="pack">打包小文件</button>
+  </nav>
+  <div id="note" class="note" role="status" hidden></div>
+  <section id="stage">
+    <h1 id="title"></h1>
+    <p class="sub" id="sub"></p>
+    <div class="strip" id="strip" hidden></div>
+    <div class="legend" id="legend" hidden></div>
+    <ul id="parts" hidden></ul>
+    <label class="check" id="repair-row" hidden><input type="checkbox" id="repair"><span>文件标识变了时，下载内容比对，SHA-256 相同就更新本地记录</span></label>
+    <div class="actions">
+      <button class="btn main" id="go" type="button"></button>
+      <button class="btn large" id="again" type="button"></button>
+      <span class="needs" id="needs"></span>
+    </div>
+  </section>
+  <section id="files" hidden>
+    <div class="bar"><h2>待上传的内容</h2><input type="search" id="filter" aria-label="按文件名筛选" placeholder="按文件名筛选"></div>
+    <div id="tree"></div>
+  </section>
+  <details id="log" hidden><summary>运行记录</summary><pre></pre></details>
+</main>
+
+<script nonce="__NONCE__">
+"use strict";
+const $ = id => document.getElementById(id);
+const key = location.hash.slice(1) || sessionStorage.getItem("key") || "";
+sessionStorage.setItem("key", key);
+history.replaceState(null, "", "/");
+
+let state = null, plan = null, planMade = null, tab = "upload", problem = null, peak = 0, peakRound = 0, wasRunning = null, seen = "", drawn = null, timer = 0;
+const expanded = new Set();
+
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+const num = n => Number(n || 0).toLocaleString("zh-CN");
+const size = n => {
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0;
+  while (n >= 1024 && i < 4) { n /= 1024; i++; }
+  return `${i && n < 100 ? n.toFixed(n < 10 ? 2 : 1) : Math.round(n)} ${units[i]}`;
+};
+const span = s => s < 60 ? "不到 1 分钟" : s < 3600 ? `约 ${Math.round(s / 60)} 分钟` : `约 ${(s / 3600).toFixed(1)} 小时`;
+const when = t => new Date(t * 1000).toLocaleString("zh-CN", {month: "long", day: "numeric", hour: "2-digit", minute: "2-digit"});
+
+/* ---------- Messages ---------- */
+const REASONS = [
+  ["no_token", "还没有网盘授权", "在左侧粘贴 access token，或在启动前设置环境变量 BAIDU_NETDISK_ACCESS_TOKEN。"],
+  ["Set BAIDU_NETDISK", "还没有网盘授权", "在左侧粘贴 access token。"],
+  ["bad_token", "授权格式不对", "access token 中间不能有空格或换行。"],
+  ["preview_first", "需要先预览", "设置改过，或上次操作后还没有重新预览。"],
+  ["incomplete", "设置还不完整", "请先添加仓库并填写网盘目录。"],
+  ["busy", "正在运行", "等当前操作结束，或先停止它。"],
+  ["bad_settings", "设置格式不对", "同时上传的数量要在 1 到 16 之间。"],
+  ["no_picker", "打不开系统选择框", "请直接把路径粘贴到输入框。"],
+  ["uploader_missing", "找不到上传器", "请选择 baidu-netdisk/mcp 里的 fileupload_tool.py。"],
+  ["Specify a trusted fileupload_tool.py", "还没有指定上传器", "待上传的内容里有 4 MB 以内的文件，需要在左侧选择 fileupload_tool.py。"],
+  ["Choose accessible source roots", "仓库路径打不开", "路径不存在，或中间经过了符号链接。请填写真实路径。"],
+  ["Choose existing Git roots", "仓库路径有问题", "目录不存在，或有两个仓库同名。同名仓库在网盘上会混在一起，请分开备份。"],
+  ["Choose an absolute remote folder", "网盘目录格式不对", "要以 / 开头，例如 /backup，不能直接用根目录。"],
+  ["Keep the receipt directory outside", "不能备份这个目录", "它包含了本工具保存记录的 .baidu-git-sync 文件夹。"],
+  ["missing_git_root", "这不是 Git 仓库", "目录里没有 .git，请选择仓库的根目录。"],
+  ["empty_source", "仓库里没有可备份的文件", "目录可能是空的，或者文件都被 .gitignore 忽略了。"],
+  ["source_shrank_unexpectedly", "文件突然少了一半以上，已暂停", "请先确认仓库目录完整，没有误删或未挂载的磁盘。云端没有任何改动。"],
+  ["git_dubious_ownership", "Git 拒绝读取这个仓库", "目录属于其他用户。确认可信后，用 git config --global --add safe.directory 加入信任列表。"],
+  ["git_", "Git 无法列出仓库文件", "请在终端进入该目录运行 git status，看看 Git 报什么错。"],
+  ["ambiguous_path", "有文件名含特殊字符", "路径中带有反斜杠，无法安全对应到网盘。"],
+  ["Could not check Baidu Netdisk capacity", "查不到网盘剩余空间", "可能是授权过期、空间不够或网络不通。没有上传任何文件。"],
+  ["Cloud file conflicts", "云端有同名但内容不同的文件", "没有覆盖它。请在网盘里改名或移走，再上传一次。"],
+  ["cloud_conflict", "云端有同名但内容不同的文件", "没有覆盖它。请在网盘里改名或移走，再上传一次。"],
+  ["Sync verification failed", "云端文件与本地记录不一致", ""],
+  ["max_rounds", "还有文件没传完", "已传完的都有记录，再点一次上传会接着传。"],
+  ["interrupted", "已停止", "传完的文件都有记录，下次会接着传。"],
+  ["ModuleNotFoundError", "缺少 Python 依赖", "请用 uv run webui.py 启动。"],
+];
+const explain = code => {
+  const found = REASONS.find(([k]) => String(code).includes(k));
+  return found ? {title: found[1], text: found[2]} : {title: "操作没有完成", text: "展开下方的运行记录查看详情。"};
+};
+
+// Turn a finished job into {tone, title, text, items}.
+function verdict(job) {
+  if (!job || job.running) return null;
+  const s = job.summary || {}, r = job.result || {}, log = job.log.join("\n");
+  if (job.exit === 0) {
+    if (job.mode === "upload") return {tone: "good", title: s.total_uploaded ? `备份完成，上传了 ${num(s.total_uploaded)} 个文件` : "没有需要上传的文件", text: `云端 ${num(s.cloud_verified)} 个文件核对一致，用时${span(job.seconds)}。`};
+    if (job.mode === "verify") return {tone: "good", title: "云端与本地记录一致", text: `核对了 ${log.match(/verified: ([\d,]+)/)?.[1] || 0} 个文件的路径、大小和标识。`};
+    if (job.mode === "pack") return {tone: "good", title: "打包完成", text: `${num(s.confirmed)} 个小文件已存入 ${num(s.volumes)} 个 ZIP，并下载比对过 SHA-256。`};
+    return null;
+  }
+  if (job.exit === 3) return {tone: "bad", title: "另一个上传正在进行", text: "同一组仓库一次只能运行一个，等它结束再试。"};
+  const checked = log.match(/verified: ([\d,]+)/)?.[1];
+  if (job.mode === "verify" && job.exit === 2 && checked !== undefined)
+    return checked === "0" ? {tone: "", title: "还没有可以核对的文件", text: "先完成一次上传。"}
+      : {tone: "", title: `已上传的 ${checked} 个文件核对一致`, text: "本地还有改动没上传，可以回到“上传”页查看。"};
+  const cause = s.rounds?.map(x => x.first_error).filter(Boolean).pop();
+  const code = job.stopping ? "interrupted" : r.reason || s.reason || s.stop_reason !== "error" && s.stop_reason || r.error_type || (log.match(/error: (.+)/)?.[1]) || log;
+  const out = {tone: job.stopping ? "" : "bad", ...explain(code), items: []};
+  const detail = {...s, ...r};
+  if (detail.missing || detail.changed) {
+    out.text = `云端缺少 ${num(detail.missing)} 个，内容被改动 ${num(detail.changed)} 个。没有自动覆盖或删除。`;
+    out.items = [...detail.missing_sample || [], ...detail.changed_sample || []].slice(0, 6);
+  } else if (detail.repository) out.items = [detail.repository];
+  else if (cause && !job.stopping) out.items = [cause.path + (cause.provider_code ? `（百度返回码 ${cause.provider_code}）` : cause.cause ? `（${cause.cause}）` : "")];
+  const raw = [detail.error_type, detail.stage, detail.provider_code].filter(v => v !== undefined).join(" ");
+  if (!out.items.length && out.title === "操作没有完成" && raw) out.items = [raw];
+  if (code === "max_rounds" && s.pending) out.title = `还有 ${num(s.pending)} 个文件没传完`;
+  return out;
+}
+
+/* ---------- Server ---------- */
+async function api(path, body) {
+  let response;
+  try {
+    response = await fetch("/api/" + path, body === undefined ? {headers: {"X-Key": key}} :
+      {method: "POST", headers: {"X-Key": key, "Content-Type": "application/json"}, body: JSON.stringify(body)});
+  } catch {
+    throw {tone: "bad", title: "界面程序已经关闭", text: "在终端重新运行 uv run webui.py。"};
+  }
+  if (response.status === 403) throw {tone: "bad", title: "这个页面已失效", text: "请打开终端里最新显示的地址。"};
+  const data = await response.json();
+  if (data?.error) throw {tone: "bad", ...explain(data.error)};
+  return data;
+}
+async function act(path, body) {
+  try {
+    const next = await api(path, body);
+    problem = null;
+    await accept(next);
+    schedule();
+    return next;
+  } catch (error) {
+    problem = error.title ? error : {tone: "bad", title: "页面出错", text: String(error)};
+    render();
+  }
+}
+async function accept(next) {
+  state = next;
+  seen = JSON.stringify(next);
+  if (state.plan && state.plan !== planMade) {
+    plan = await api("plan");
+    planMade = state.plan;
+    buildTree();
+  }
+  const running = Boolean(state.job?.running);
+  if (running && !wasRunning) peak = 0;
+  const finishedWrite = wasRunning && !running && ["upload", "pack"].includes(state.job.mode);
+  const firstLoad = wasRunning === null && !running && !state.ready.upload && complete();
+  wasRunning = running;
+  render();
+  // Previews are offline, so refresh them without being asked.
+  if (finishedWrite || firstLoad) await act("start", {mode: "check"});
+}
+const complete = () => state.config.roots.length && state.config.remote;
+async function poll() {
+  try {
+    const next = await api("state"), back = problem?.gone;
+    if (back) problem = null;
+    // Redraw only on a change, so an idle page keeps focus and scroll position.
+    if (back || JSON.stringify(next) !== seen) await accept(next);
+  } catch (error) {
+    problem = {tone: "bad", title: error.title || "页面出错", text: error.text || String(error), gone: true};
+    if (state) render(); else fail();
+  }
+  schedule();
+}
+function schedule() {
+  clearTimeout(timer);
+  timer = setTimeout(poll, state?.job?.running ? 700 : 4000);
+}
+function fail() {
+  $("title").textContent = problem.title || "页面出错";
+  $("sub").textContent = problem.text || "";
+  for (const id of ["go", "again"]) $(id).hidden = true;
+  $("settings").disabled = true;
+}
+
+/* ---------- Tree ---------- */
+let tree = null;
+function buildTree() {
+  const make = name => ({name, dirs: new Map(), files: [], kept: [0, 0], changed: [0, 0], new: [0, 0], own: 0});
+  tree = make("");
+  const walk = (path, add) => {
+    let node = tree;
+    add(node);
+    for (const part of path) {
+      if (!node.dirs.has(part)) node.dirs.set(part, make(part));
+      add(node = node.dirs.get(part));
+    }
+    return node;
+  };
+  const plus = (kind, count, bytes) => node => { node[kind][0] += count; node[kind][1] += bytes; };
+  for (const [path, [count, bytes]] of Object.entries(plan.folders)) walk(path.split("/"), plus("kept", count, bytes)).own += count;
+  for (const file of plan.files) {
+    const path = file[0].split("/");
+    walk(path.slice(0, -1), plus(file[2], 1, file[1])).files.push(file);
+  }
+  expanded.clear();
+  for (const root of tree.dirs.keys()) expanded.add(root);
+}
+const waiting = node => [node.changed[0] + node.new[0], node.changed[1] + node.new[1]];
+function strip(target, node) {
+  const kinds = ["kept", "changed", "new"].filter(kind => node[kind][0]);
+  // Keep existing segments so their widths can animate.
+  if ([...target.children].map(part => part.className).join() !== kinds.join())
+    target.replaceChildren(...kinds.map(kind => el("i", {className: kind})));
+  kinds.forEach((kind, i) => { target.children[i].style.flexGrow = Math.max(node[kind][1], 1); });
+}
+function row(depth, props, name, node, count, bytes) {
+  const line = el(props.folder ? "button" : "div", {className: "row " + props.className});
+  const cell = el("div", {className: "name"}, ...name);
+  cell.style.paddingLeft = `${depth * 18}px`;
+  const bar = el("div", node ? {className: "strip"} : {});
+  if (node) strip(bar, node);
+  line.append(cell, bar, el("div", {className: "num", textContent: count}), el("div", {className: "num", textContent: bytes}));
+  return line;
+}
+const fileRow = (depth, file, label) => row(depth, {className: "file"},
+  [el("span", {className: "caret"}, el("i", {className: "mark " + file[2]})), el("span", {textContent: label, title: file[0]})],
+  null, file[2] === "new" ? "新文件" : "有改动", size(file[1]));
+function drawTree() {
+  drawn = planMade;
+  const out = [], query = $("filter").value.trim().toLowerCase(), LIMIT = 200;
+  if (query) {
+    const hits = plan.files.filter(f => f[0].toLowerCase().includes(query));
+    out.push(...hits.slice(0, LIMIT).map(f => fileRow(0, f, f[0])));
+    if (hits.length > LIMIT) out.push(row(0, {className: "rest"}, [`还有 ${num(hits.length - LIMIT)} 个，请输入更多字符`], null, "", ""));
+    if (!hits.length) out.push(row(0, {className: "rest"}, ["没有匹配的待上传文件"], null, "", ""));
+  } else {
+    const visit = (node, path, depth) => {
+      const dirs = [...node.dirs.values()].filter(d => waiting(d)[0]).sort((a, b) => waiting(b)[1] - waiting(a)[1]);
+      for (let dir of dirs) {
+        let id = path ? `${path}/${dir.name}` : dir.name, label = dir.name;
+        // Join chains of folders that hold nothing but one subfolder.
+        while (depth && dir.dirs.size === 1 && !dir.files.length && !dir.own) {
+          dir = [...dir.dirs.values()][0];
+          id += "/" + dir.name;
+          label += "/" + dir.name;
+        }
+        const [count, bytes] = waiting(dir);
+        const line = row(depth, {folder: true, className: "folder"},
+          [el("span", {className: "caret", textContent: "▶"}), el("span", {textContent: label, title: id})], dir, `${num(count)} 个`, size(bytes));
+        line.type = "button";
+        line.dataset.id = id;
+        line.setAttribute("aria-expanded", expanded.has(id));
+        out.push(line);
+        if (expanded.has(id)) visit(dir, id, depth + 1);
+      }
+      out.push(...node.files.slice(0, LIMIT).map(f => fileRow(depth, f, f[0].slice(path.length + 1))));
+      if (node.files.length > LIMIT) out.push(row(depth, {className: "rest"}, [`这个目录还有 ${num(node.files.length - LIMIT)} 个文件，可用筛选查找`], null, "", ""));
+    };
+    visit(tree, "", 0);
+  }
+  $("tree").replaceChildren(...out);
+}
+$("tree").addEventListener("click", event => {
+  const id = event.target.closest("[data-id]")?.dataset.id;
+  if (!id) return;
+  expanded.has(id) ? expanded.delete(id) : expanded.add(id);
+  drawTree();
+  [...$("tree").children].find(line => line.dataset.id === id)?.focus();
+});
+
+/* ---------- Render ---------- */
+const PHASES = {starting: "正在准备", inventory: "正在扫描本地文件", upload: "正在上传", rescan: "正在复查本地文件",
+  verify: "正在核对云端", repair_queued: "云端有缺件，准备补传", retry_wait: "稍等片刻后重试"};
+function show(title, sub) { $("title").textContent = title; $("sub").textContent = sub || ""; }
+function button(id, label, run, enabled = true) {
+  const b = $(id);
+  b.hidden = !label;
+  if (label) Object.assign(b, {textContent: label, onclick: run, disabled: !enabled});
+}
+function needs(list) {
+  $("needs").replaceChildren(...(list.length ? ["还差：", ...list.flatMap(([label, id], i) => [i ? "、" : "",
+    el("button", {type: "button", textContent: label, onclick: () => $(id).focus()})])] : []));
+}
+function render() {
+  const {config, job, ready, token} = state, running = Boolean(job?.running), usable = plan && state.plan;
+  $("settings").disabled = running;
+  for (const t of document.querySelectorAll("[role=tab]")) t.setAttribute("aria-selected", t.dataset.tab === tab);
+
+  $("roots").replaceChildren(...config.roots.map(root => el("li", {},
+    el("div", {title: root}, el("b", {textContent: root.split(/[\\/]/).filter(Boolean).pop() || root}), el("small", {}, el("bdi", {textContent: root}))),
+    el("button", {type: "button", className: "quiet", textContent: "×", title: "移除", ariaLabel: `移除 ${root}`,
+      onclick: () => save({roots: config.roots.filter(r => r !== root)})}))));
+  for (const id of ["remote", "uploader", "workers"]) if (document.activeElement !== $(id)) $(id).value = config[id];
+  const first = config.roots[0]?.split(/[\\/]/).filter(Boolean).pop();
+  $("remote-hint").textContent = config.remote && first ? `会存到 ${config.remote}/${first}/` : "以 / 开头，仓库会存在它下面。";
+  $("token-hint").textContent = {page: "已设置，只留在内存里，关闭程序就清除。", env: "已从环境变量读取。"}[token] || "只留在内存里，不写入文件。预览不需要授权。";
+
+  for (const id of ["strip", "legend", "parts", "repair-row", "files"]) $(id).hidden = true;
+  $("strip").className = "strip";
+  $("stage").classList.toggle("busy", running);
+  needs([]);
+  const base = [!config.roots.length && ["本地仓库", "root"], !config.remote && ["网盘目录", "remote"]].filter(Boolean);
+  const online = [...base, !token && ["网盘授权", "token"]].filter(Boolean);
+
+  if (running) renderRunning(job, usable);
+  else if (tab === "upload") renderUpload(base, online, usable, ready);
+  else if (tab === "verify") {
+    show("核对云端文件", "逐个比对已上传文件的路径、大小和标识，不上传也不删除。");
+    $("repair-row").hidden = false;
+    needs(online);
+    button("go", "开始核对", () => act("start", {mode: "verify", repair: $("repair").checked}), !online.length);
+    button("again", "");
+  } else renderPack(base, online, ready, job);
+
+  const note = problem || (running ? null : job && ["check", "pack-check"].includes(job.mode) && job.exit !== 0 ? verdict(job) :
+    state.last && (state.last.mode === tab) ? verdict(state.last) : null);
+  $("note").hidden = !note;
+  if (note) {
+    $("note").className = "note " + (note.tone || "");
+    $("note").replaceChildren(el("b", {textContent: note.title}), note.text || "",
+      ...(note.items?.length ? [el("ul", {}, ...note.items.map(item => el("li", {textContent: item})))] : []));
+  }
+  const log = (running ? job : state.last || job)?.log || [];
+  $("log").hidden = !log.length;
+  $("log").querySelector("pre").textContent = log.join("\n");
+  document.title = (running ? (job.mode === "upload" && peak ? `${Math.floor(peak * 100)}% · ` : "运行中 · ") : "") + "Baidu Git Sync";
+}
+function legend(groups) {
+  $("legend").hidden = false;
+  $("legend").replaceChildren(...groups.filter(g => g[2]).map(([kind, label, count]) =>
+    el("span", {}, el("i", {className: kind}), `${label} ${num(count)}`)));
+}
+function renderUpload(base, online, usable, ready) {
+  const preview = () => act("start", {mode: "check"});
+  if (!usable) {
+    show("先看看会上传什么", "预览只读取本地文件，不联网，也不改动任何内容。");
+    needs(base);
+    button("go", "预览", preview, !base.length);
+    button("again", "");
+    return;
+  }
+  const [count, bytes] = waiting(tree), last = plan.last_receipt ? `最近一次备份在${when(plan.last_receipt)}。` : "";
+  const stale = plan.stale ? `另有 ${num(plan.stale)} 个本地已删除的文件仍保留在云端。` : "";
+  if (count) show(`${num(count)} 个文件待上传`, `共 ${size(bytes)}，来自 ${num(plan.repositories)} 个仓库。${last}${stale}`);
+  else show("所有文件都已备份", `${num(plan.scanned)} 个文件与上次备份时相同。${last}${stale}`);
+  $("strip").hidden = false;
+  strip($("strip"), tree);
+  legend([["kept", "已备份", tree.kept[0]], ["changed", "有改动", tree.changed[0]], ["new", "新文件", tree.new[0]]]);
+  if (count) {
+    needs(online);
+    button("go", `上传 ${num(count)} 个文件`, () => act("start", {mode: "upload"}), ready.upload && !online.length);
+    $("files").hidden = false;
+    if (drawn !== planMade) drawTree();
+  } else button("go", "");
+  button("again", "重新预览", preview);
+}
+function renderPack(base, online, ready, job) {
+  const found = ready.pack && job?.mode === "pack-check" ? job.result : null;
+  const preview = () => act("start", {mode: "pack-check"});
+  if (found && found.pending) {
+    show(`${num(found.pending)} 个小文件，打成 ${num(found.volumes)} 个 ZIP`, `原始大小 ${size(found.bytes)}，会存到 ${state.config.remote}/_small_packs。`);
+    needs(online);
+    button("go", "打包并上传", () => act("start", {mode: "pack"}), !online.length);
+    button("again", "重新预览", preview);
+    return;
+  }
+  show(found ? "没有需要打包的小文件" : "把零碎小文件打成 ZIP", "只处理小于 64 KB 的待传文件，每个 ZIP 最多 1,000 个。它和普通上传分开记录，两种都用会在网盘上留两份。");
+  needs(base);
+  button("go", "预览打包", preview, !base.length);
+  button("again", "");
+}
+function renderRunning(job, usable) {
+  const s = job.summary || {}, round = s.rounds?.at(-1) || {};
+  button("go", "");
+  button("again", job.stopping ? "强制结束" : "停止", () => act("stop", {}));
+  $("strip").hidden = false;
+  const uploading = !job.stopping && job.mode === "upload" && s.phase === "upload" && round.changes;
+  if (!uploading) { $("strip").classList.add("wait"); $("strip").replaceChildren(); }
+  if (job.stopping) return show("正在停止", "等当前文件收尾，传完的部分会保留记录。");
+  if (job.mode === "check" || job.mode === "pack-check") return show("正在扫描本地文件", "只读取本地，不联网。");
+  if (job.mode === "verify") return show("正在核对云端", "文件多时需要几分钟。");
+  if (job.mode === "pack") {
+    const total = (s.confirmed || 0) + (s.pending || 0);
+    return show("正在打包上传", total ? `已确认 ${num(s.confirmed)} / ${num(total)} 个文件，共 ${num(s.volumes)} 个 ZIP。` : "");
+  }
+  const again = round.round > 1 ? `第 ${round.round} 轮。` : "";
+  if (s.phase === "verify") return show(PHASES.verify, `${again}已核对 ${num(round.checked)} 个文件。`);
+  if (!uploading) return show(PHASES[s.phase] || PHASES.starting, again);
+
+  const parts = Object.entries(job.parts), flying = parts.reduce((sum, [, [sent]]) => sum + sent, 0);
+  const sent = Math.min(round.bytes, round.uploaded_bytes + flying);
+  if (round.round !== peakRound) { peak = 0; peakRound = round.round; }
+  peak = Math.max(peak, round.bytes ? sent / round.bytes : round.uploaded / round.changes);
+  const left = peak > 0.02 && job.seconds > 5 ? `，还需${span(job.seconds * (1 - peak) / peak)}` : "";
+  show(`正在上传 ${Math.floor(peak * 100)}%`, `${again}${num(round.uploaded)} / ${num(round.changes)} 个文件，${size(sent)} / ${size(round.bytes)}${left}`
+    + (round.failed ? `。${num(round.failed)} 个暂时失败，稍后重试` : ""));
+  // Files already in the cloud plus what this run has sent; the hatched rest is still local only.
+  const kept = usable && tree ? tree.kept[1] : 0;
+  strip($("strip"), {kept: [1, kept + round.bytes * peak], changed: [0, 0], new: [peak < 1 ? 1 : 0, round.bytes * (1 - peak)]});
+  $("parts").hidden = !parts.length;
+  $("parts").replaceChildren(...parts.slice(0, 4).map(([path, [done, all]]) => el("li", {},
+    el("span", {textContent: path, title: path}), el("span", {textContent: `${size(done)} / ${size(all)}`}))));
+}
+
+/* ---------- Settings ---------- */
+const save = change => act("config", {...state.config, ...change});
+const addRoot = async path => { if (path && await save({roots: [...state.config.roots, path]})) $("root").value = ""; };
+$("root").addEventListener("change", () => addRoot($("root").value.trim()));
+$("remote").addEventListener("change", () => {
+  const path = $("remote").value.trim().replace(/\\/g, "/");
+  save({remote: path && !path.startsWith("/") ? "/" + path : path});
+});
+$("uploader").addEventListener("change", () => save({uploader: $("uploader").value}));
+$("workers").addEventListener("change", () => save({workers: Number($("workers").value)}));
+const pick = async kind => (await act("pick", {kind}))?.path;
+$("pick-root").addEventListener("click", async () => addRoot(await pick("folder")));
+$("pick-uploader").addEventListener("click", async () => { const path = await pick("file"); if (path) save({uploader: path}); });
+const useToken = async () => { if (await act("token", {token: $("token").value})) $("token").value = ""; };
+$("save-token").addEventListener("click", useToken);
+$("token").addEventListener("keydown", e => { if (e.key === "Enter") useToken(); });
+$("filter").addEventListener("input", drawTree);
+for (const t of document.querySelectorAll("[role=tab]")) t.addEventListener("click", () => { tab = t.dataset.tab; problem = null; render(); });
+poll();
+</script>
+</body>
+</html>

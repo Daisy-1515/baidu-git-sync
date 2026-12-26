@@ -1,57 +1,155 @@
+<div align="center">
+
+<img src="docs/logo.svg" width="104" alt="">
+
 # Baidu Git Sync
 
-手动把 Git 工作目录中的文件单向备份到百度网盘。可扫描嵌套仓库，支持中断后重跑、检查已有回执，或将待传的小文件另存为 ZIP。默认只在本机预览，没有自动启动、定时任务或云端删除操作。
+**把 Git 仓库里的工作文件，增量备份到百度网盘**
 
-**适合** 希望在网盘上直接浏览工作文件，并按 Git 忽略规则挑选资料的人。公开版不上传 `.git` 历史。备份包含已跟踪和未被忽略的未跟踪文件，开始前请检查仓库内的私有资料及忽略规则。不要把密钥放进待备份目录。
+先预览再上传，断了能接着传，从不删除云端文件
 
-## 离线试用
+[![License](https://img.shields.io/github/license/Daisy-1515/baidu-git-sync?color=1668dc)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.12%2B-1668dc?logo=python&logoColor=white)](https://www.python.org/)
+[![Last commit](https://img.shields.io/github/last-commit/Daisy-1515/baidu-git-sync?color=1668dc)](https://github.com/Daisy-1515/baidu-git-sync/commits)
 
-需要 Git、Python 3.12 和 [uv](https://docs.astral.sh/uv/)。以下命令在项目根目录运行。在 Windows 和 macOS 上请使用对应的终端路径写法。首次安装依赖需要访问软件源。
+[快速开始](#快速开始) · [上传到网盘](#上传到网盘) · [命令行](#命令行) · [常见问题](#常见问题) · [详细说明](docs/usage.md)
+
+<br>
+
+<img src="docs/preview.svg" width="900" alt="界面示意：左侧填写仓库和网盘目录，右侧按目录显示已备份、有改动和新增的文件">
+
+<sub>界面示意，文件为虚构示例</sub>
+
+</div>
+
+## 特性
+
+- 🔍 **先预览，再上传**：预览只读本地文件，不联网，按目录列出哪些已备份、哪些有改动
+- 🌿 **按 Git 规则挑文件**：自动跳过 `.gitignore` 忽略的内容，支持嵌套仓库
+- ⏯️ **断点续传**：每传完一个文件就记录，大文件按 4 MiB 分片保存进度
+- 🛡️ **不误覆盖、不删除**：云端文件在别处改过就停下来，本地删掉的文件在云端保留
+- ✅ **传完就核对**：逐个比对云端的路径、大小和文件标识，少量缺件自动补传
+- 📦 **小文件打包**：可以把零碎小文件另存为 ZIP，并下载回来比对 SHA-256
+- 🪶 **界面很轻**：一个 Python 文件加一个网页，不需要额外的前端依赖，只在本机打开
+
+## 快速开始
+
+需要 [Git](https://git-scm.com/) 和 [uv](https://docs.astral.sh/uv/getting-started/installation/)。Python 和依赖由 uv 自动准备。
 
 ```sh
-uv run --no-project --python 3.12 --with-requirements requirements.txt python -B -m unittest discover
-uv run --no-project --python 3.12 --with-requirements requirements.txt python -B Sync-ResearchGit.py --root . --remote /demo --check
+git clone https://github.com/Daisy-1515/baidu-git-sync.git
+cd baidu-git-sync
+uv run webui.py
 ```
 
-第二条命令将当前仓库作为样本。预览不读取网盘凭据、不调用网盘，也不写入上传回执。可重复传入 `--root` 指向名称不同的 Git 工作目录。目标目录用绝对网盘路径指定。预览中的 `changes` 表示与本地回执相比的差异，无法反映此时云上是否缺件。
+浏览器会自动打开界面。添加一个本地仓库，填写网盘目录（例如 `/backup`），点「预览」就能看到会上传什么。**这一步不需要网盘授权。**
 
-## 手动上传
+## 上传到网盘
 
-1. 选择独立的测试目录，确认账号有对应的网盘目录权限。按[百度网盘开放平台说明](https://github.com/baidu-netdisk/mcp)取得合法授权，在进程环境中设置 `BAIDU_NETDISK_ACCESS_TOKEN`。不要把令牌写进源码、命令参数或公开日志。
-2. 将上游上传器放在待备份目录之外，保留其配套客户端目录。以下示例固定到参考版本。请先核实来源，上传器进程会收到你的网盘授权。
-3. 把下面的 `./example-project` 换成测试用的 Git 仓库，把 `/demo` 换成获准使用的网盘目录。**带有 `--upload-only` 的命令会写入百度网盘。**
+上传前还要准备两样东西，填到界面左侧即可。
+
+**1. 网盘授权**
+
+按[百度网盘开放平台的说明](https://github.com/baidu-netdisk/mcp)取得 access token，粘贴到「网盘授权」。它只留在内存里，关闭程序就清除。也可以在启动前设置环境变量 `BAIDU_NETDISK_ACCESS_TOKEN`。
+
+**2. 百度官方上传器**
+
+4 MiB 以内的文件通过百度的 `fileupload_tool.py` 上传。把它下载到待备份目录之外：
 
 ```sh
 git clone https://github.com/baidu-netdisk/mcp.git ../baidu-uploader
 git -C ../baidu-uploader checkout --detach b3983d330fea79c7b72e6b7014803e1830148d2c
-uv run --no-project --python 3.12 --with-requirements requirements.txt python -B Sync-ResearchGit.py ../baidu-uploader/src/baidu-netdisk/fileupload_tool.py --root ./example-project --remote /demo --upload-only --workers 4
 ```
 
-目标保留仓库目录名，例如 `/demo/example-project/README.md`。成功处理的文件逐个登记到本地 SQLite。中断后重新运行同一条命令。超过 4 MiB 的文件使用网盘分片接口，每片确认后保存进度。会话失效或分片校验失败可能需要重新上传该文件。
+然后在「上传器」里选择 `baidu-uploader/src/baidu-netdisk/fileupload_tool.py`。上传器会收到你的授权，请先核实来源。
 
-| 模式 | 操作与限制 |
+> [!IMPORTANT]
+> 目前的测试都使用模拟网盘，尚未验证真实账号的写入限制和大规模上传。第一次使用请先拿一个不重要的仓库试。
+
+## 工作方式
+
+```mermaid
+flowchart LR
+    A[Git 仓库] -->|git ls-files| B[预览]
+    R[(本地上传记录)] --> B
+    B -->|新增或有改动| C[上传]
+    C --> D[百度网盘]
+    C -->|逐个登记| R
+    D -->|核对| R
+```
+
+仓库的目录名会保留，例如 `notes/README.md` 存到 `/backup/notes/README.md`。
+
+## 命令行
+
+界面里的操作都对应同一个脚本，也可以直接使用：
+
+```sh
+# 预览，不联网
+uv run Sync-ResearchGit.py --root ./my-project --remote /backup --check
+
+# 上传，会写入百度网盘
+uv run Sync-ResearchGit.py ../baidu-uploader/src/baidu-netdisk/fileupload_tool.py --root ./my-project --remote /backup --upload-only
+```
+
+| 参数 | 作用 |
 | --- | --- |
-| 无操作参数或 `--check` | 离线预览。即使与上传参数同用，预览也优先。 |
-| `--upload-only` | 上传新增或修改的工作文件，默认并发 4。保留网盘旧路径，已管理的同名文件可以更新。 |
-| `--verify` | 在线核对当前文件回执的路径、文件标识、类型和大小。未上传的变更会返回未完成。 |
-| `--verify --repair-receipts` | 标识变化时回读远端内容，只有 SHA-256 相同且文件仍稳定才更新本地回执，不上传。 |
-| `--pack-small --check` | 预览可归档文件数、原始字节数和预计卷数。 |
-| `--pack-small --upload-only` | 将待传且小于 64 KiB 的工作文件增量另存到目标下的 `_small_packs`，每卷至多 1,000 个文件、32 MiB 原始内容。 |
+| `--check` | 离线预览，也是默认行为 |
+| `--upload-only` | 上传新增和有改动的文件，默认同时传 4 个 |
+| `--verify` | 只核对云端，不上传 |
+| `--verify --repair-receipts` | 文件标识变化时下载比对，内容相同才更新本地记录 |
+| `--pack-small --check` | 预览小文件打包 |
+| `--pack-small --upload-only` | 把小于 64 KiB 的待传文件打成 ZIP 上传 |
 
-## 如何判断结果
+`--root` 可以重复，一次备份多个仓库。退出码和其他参数见[详细说明](docs/usage.md)。
 
-- 常规上传结束后会重新扫描并核对元数据。发现最多 100 个受管路径缺件时，再查父目录及文件列表。确认不存在的文件进入下一轮，读目录失败、目录消失、同名冲突或大规模缺失会停止。网盘未登记文件不会作为清理对象。
-- 目录清空或原先至少有 100 条工作文件回执而当前数量不到一半时，工具会暂停。正常的大规模整理也可能触发保护，应先检查来源和历史记录。
-- 独立 ZIP 逐卷下载并比对 SHA-256 后登记。每卷内 `__inventory__.json` 记录相对路径、长度、修改时间和内容摘要。恢复时将需要的卷下载到新目录，先校验卷的 SHA-256 与文件名，再按清单核对解压结果。常规上传与 ZIP 分别记账，交替运行可能保留两套副本。
-- 公开版在用户主目录的 `.baidu-git-sync` 下按本地根目录和网盘路径隔离状态。此处包含路径、文件标识与分片会话等私人信息。一个配置仅用于一个账号，请勿跨账号复用。检查 `git-sync-summary.json` 或 `small-packs-summary.json`。异常断电可能遗留运行中记录，应重新核查。
-- 常规完整运行退出码为 0 表示本次模式完成，1 表示失败或冲突，2 表示仍有待办或命令参数错误，3 表示已有写入任务，130 表示用户中断。指定 `--limit` 或 `--retry-log` 只处理子集，不能当作全量核验。
+## 常见问题
 
-## 使用边界
+<details>
+<summary><b>会上传 <code>.git</code> 历史吗？</b></summary>
+<br>
 
-本地变化按大小和修改时间筛选，保留两者的内容修改可能漏检。常规元数据核验不会逐字节下载全部文件。上传期间请避免在其他客户端同时编辑相同路径，检查和写入之间仍存在时间窗口。普通上传没有历史版本保证，ZIP 也未加密。重要数据请保留独立副本并测试恢复。
+不会，只上传工作文件，包括已跟踪的和未被忽略的未跟踪文件。上传前请检查仓库里有没有密钥等私有内容。
+</details>
 
-测试使用临时 Git 仓库、内存网盘和故障模拟。本版本尚未验证真实网盘写入、账号限制及大规模上传稳定性。首次使用请先试一个非关键样本。
+<details>
+<summary><b>本地删除的文件，云端会跟着删吗？</b></summary>
+<br>
 
-## 来源
+不会。云端的旧文件会一直保留，需要时请自己在网盘里清理。
+</details>
 
-[来源与第三方许可](THIRD_PARTY.md) 列出上传器、设计参考、对应代码及原始许可。原创代码按 [MIT](LICENSE) 发布。
+<details>
+<summary><b>传到一半断网或关机了怎么办？</b></summary>
+<br>
+
+重新上传即可，已完成的文件会跳过，大文件从已确认的分片继续。如果网盘的上传会话已过期，这个文件需要重传。
+</details>
+
+<details>
+<summary><b>为什么提示文件突然少了一半？</b></summary>
+<br>
+
+原来有至少 100 个文件的仓库，如果现在不到一半，工具会暂停，防止误删或磁盘未挂载时继续操作。大规模整理也会触发，请先确认目录完整。
+</details>
+
+<details>
+<summary><b>它能代替正式备份吗？</b></summary>
+<br>
+
+不建议只靠它。普通上传没有历史版本，ZIP 没有加密。重要数据请另存一份，并实际试过恢复。更多限制见[使用边界](docs/usage.md#使用边界)。
+</details>
+
+## 开发
+
+```sh
+uv run --no-project --python 3.12 --with-requirements requirements.txt python -B -m unittest discover
+```
+
+测试使用临时仓库和内存网盘，不需要账号。
+
+## 致谢与许可
+
+设计上参考了 [rclone](https://rclone.org/)、[restic](https://restic.net/)、[Mutagen](https://mutagen.io/) 等项目，完整来源见 [THIRD_PARTY.md](THIRD_PARTY.md)。
+
+代码按 [MIT](LICENSE) 发布。本项目独立维护，与百度没有关联。
