@@ -753,6 +753,15 @@ def run_managed(args):
     return exit_code
 
 
+def canonical_root(path):
+    """Normalize Windows 8.3 aliases without following symlinks or junctions."""
+    raw = path.expanduser().absolute()
+    for component in (*reversed(raw.parents), raw):
+        if is_link(component.lstat()):
+            raise ValueError("Source roots cannot traverse a link")
+    return raw.resolve(strict=True)
+
+
 def main():
     global ROOTS, CLOUD, STATE, SUMMARY
     parser = argparse.ArgumentParser(allow_abbrev=False)
@@ -776,7 +785,10 @@ def main():
     parser.add_argument("--summary-path", type=Path)
     args = parser.parse_args()
     if args.root:
-        ROOTS = tuple(p.expanduser().absolute() for p in args.root)
+        try:
+            ROOTS = tuple(canonical_root(p) for p in args.root)
+        except (OSError, ValueError, RuntimeError):
+            parser.error("Choose accessible source roots without links or junctions")
     if args.remote:
         CLOUD = args.remote.rstrip("/")
     if (not ROOTS or any(not r.name or not r.is_dir() for r in ROOTS)

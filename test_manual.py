@@ -215,6 +215,17 @@ class ManualTest(unittest.TestCase):
         with self.assertRaises(transfers.TransferError):
             small_packs.write_volume(self.tmp, sync.CLOUD, batch)
 
+    def test_source_alias_is_normalized_without_following_links(self):
+        alias = Path(tempfile.gettempdir()) / self.tmp.name / self.repo.name
+        self.assertEqual(sync.canonical_root(alias), self.repo)
+        with patch.object(sync, "is_link", return_value=True), self.assertRaises(ValueError):
+            sync.canonical_root(alias)
+        with (patch.object(sys, "argv", ["sync", "--root", str(alias), "--remote", "/demo", "--check"]),
+              patch.object(sync, "STATE", self.tmp / "empty.sqlite3"),
+              patch.object(sync, "SUMMARY", self.tmp / "empty.json")):
+            sync.main()
+        sync.baidu.baidu_token.assert_not_called()
+
     def test_empty_or_ambiguous_remote_rejected_before_writes(self):
         for folder in ("/", "/../root", "//other"):
             with (patch.object(sys, "argv", ["sync", "--remote", folder, "--upload-only"]),
