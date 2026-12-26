@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/logo.svg" width="104" alt="">
+<img src="docs/logo.png" width="104" alt="">
 
 # Baidu Git Sync
 
@@ -16,7 +16,7 @@
 
 <br>
 
-<img src="docs/preview.svg" width="900" alt="界面示意：左侧填写仓库和网盘目录，右侧按目录显示已备份、有改动和新增的文件">
+<img src="docs/preview.png" width="900" alt="界面示意：左侧填写仓库和网盘目录，右侧按目录显示已备份、有改动和新增的文件">
 
 <sub>界面示意，文件为虚构示例</sub>
 
