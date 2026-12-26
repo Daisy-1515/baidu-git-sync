@@ -11,3 +11,9 @@
 !/transfers.py
 !/test_manual.py
 !/test_sync.py
+!/webui.py
+!/webui.html
+!/docs/
+!/docs/logo.svg
+!/docs/preview.svg
+!/docs/usage.md

@@ -12,6 +12,7 @@ import requests
 
 BLOCK = 4 * 1024 * 1024
 PART_URL = "https://d.pcs.baidu.com/rest/2.0/pcs/superfile2"
+notify = None  # optional callable(remote, sent_bytes, size)
 
 
 class TransferError(RuntimeError):
@@ -112,6 +113,8 @@ def send(api, source, remote, size, mtime, previous, directory):
                 _part(api, remote, uid, i, data, blocks[i])
                 record["next"] = i + 1
                 _save(journal, record)
+                if notify:
+                    notify(remote, min(size, (i + 1) * BLOCK), size)
         _snapshot(source, size, mtime)
         # Re-read the destination after the potentially long transfer.
         row = api.list(str(PurePosixPath(remote).parent)).get(remote)
